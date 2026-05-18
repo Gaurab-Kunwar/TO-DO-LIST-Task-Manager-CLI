@@ -13,6 +13,11 @@ A command line todo list app built with Python and SQLite.
 ```bash
 python main.py
 ```
+## Build executable
+```bash
+bash build.sh
+./dist/todo
+```
 
 ## Tech used
 - Python
