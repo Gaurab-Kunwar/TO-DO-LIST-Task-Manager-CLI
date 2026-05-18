@@ -4,4 +4,4 @@ dist/
 __pycache__/
 *.pyc
 venv/
-todo.dbgit add .gitignore
+todo.db
