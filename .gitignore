@@ -1,38 +1,6 @@
-# Python
-__pycache__/
-*.py[cod]
-*.pyo
-*.pyd
-*.egg
-*.egg-info/
-dist/
 build/
-.eggs/
- 
-# Virtualenv
-.venv/
+dist/
+*.spec
+__pycache__/
+*.pyc
 venv/
-env/
- 
-# Testing
-.pytest_cache/
-.coverage
-htmlcov/
- 
-# Editors
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
- 
-# OS
-.DS_Store
-Thumbs.db
- 
-# Misc
-.env
-*.log
-
-# docs
-explain.md
