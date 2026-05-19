@@ -1,18 +1,23 @@
 import sqlite3
 
-con = sqlite3.connect("todo.db")
-stuff = con.cursor()
-
-stuff.execute("""
-    CREATE TABLE IF NOT EXISTS Tasks (
-        id INTEGER PRIMARY KEY,
-        Task_description TEXT,
-        Status BOOLEAN DEFAULT 0
-    )
-""")
-con.commit()
+DATABASE_NAME = "todo.db"
 
 
+def init_db():
+    """Initializes the database and creates the table if it doesn't exist."""
+    # Using with so it automatically commit changes and closes it
+    with sqlite3.connect(DATABASE_NAME) as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS Tasks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                task_description TEXT NOT NULL,
+                status BOOLEAN DEFAULT 0
+            )
+        """)
+
+
+# First Menu
 def show_menu():
     print("""
 ===== TO-DO LIST MENU =====
@@ -24,58 +29,126 @@ def show_menu():
 """)
 
 
+# All functions of App
+
+
 def add_task():
-    task_description = input("Enter the task description: ")
-    stuff.execute(
-        "INSERT INTO Tasks (Task_description, Status) VALUES (?, ?)",
-        (task_description, False),
-    )
-    con.commit()
+    task_description = input("Enter the task description: ").strip()
+    if not task_description:
+        print(" Task description cannot be empty!")
+        return
+
+    with sqlite3.connect(DATABASE_NAME) as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "INSERT INTO Tasks (task_description, status) VALUES (?, ?)",
+            (task_description, False),
+        )
     print("Task added!")
 
 
-def view_tasks():
-    print("\nYour pending tasks:")
-    stuff.execute("SELECT * FROM Tasks WHERE Status = 0")
-    rows = stuff.fetchall()
+def get_pending_tasks():
+    """Helper to fetch and print tasks.
+
+    Returns True if tasks exist, False otherwise.
+    """
+    with sqlite3.connect(DATABASE_NAME) as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT id, task_description FROM Tasks WHERE status = 0")
+        rows = cursor.fetchall()
+
     if not rows:
-        print("No tasks found!")
+        print("\n No pending tasks found!")
+        return False
+
+    print("\nYour pending tasks:")
     for row in rows:
         print(f"[{row[0]}] {row[1]}")
+    return True
 
 
 def mark_done():
-    view_tasks()
-    ids = input("\nEnter task ID(s) to mark done (e.g. 1 2 3): ")
-    id_list = ids.strip().split()
-    for task_id in id_list:
-        stuff.execute("UPDATE Tasks SET Status = ? WHERE id = ?", (True, int(task_id)))
-    con.commit()
-    print(f"{len(id_list)} task(s) marked complete!")
+    # If there are no tasks, exit early
+    if not get_pending_tasks():
+        return
+
+    ids_input = input("\nEnter task ID(s) to mark done (separated by spaces): ")
+    id_list = ids_input.strip().split()
+
+    if not id_list:
+        print(" No IDs entered.")
+        return
+
+    with sqlite3.connect(DATABASE_NAME) as conn:
+        cursor = conn.cursor()
+        success_count = 0
+        for task_id in id_list:
+            try:
+                # Ensure the input is an integer before querying
+                cursor.execute(
+                    "UPDATE Tasks SET status = ? WHERE id = ?", (True, int(task_id))
+                )
+                if cursor.rowcount > 0:
+                    success_count += 1
+            except ValueError:
+                print(f"'{task_id}' is not a valid ID. Skipping.")
+
+    print(f"{success_count} task(s) marked complete!")
 
 
 def delete_task():
-    view_tasks()
-    ids = input("\nEnter task ID(s) to delete (e.g. 1 2 3): ")
-    id_list = ids.strip().split()
-    for task_id in id_list:
-        stuff.execute("DELETE FROM Tasks WHERE id = ?", (int(task_id),))
-    con.commit()
-    print(f"{len(id_list)} task(s) deleted!")
+    if not get_pending_tasks():
+        return
+
+    ids_input = input("\nEnter task ID(s) to delete (separated by spaces): ")
+    id_list = ids_input.strip().split()
+
+    if not id_list:
+        print(" No IDs entered.")
+        return
+
+    with sqlite3.connect(DATABASE_NAME) as conn:
+        cursor = conn.cursor()
+        success_count = 0
+        for task_id in id_list:
+            try:
+                cursor.execute("DELETE FROM Tasks WHERE id = ?", (int(task_id),))
+                if cursor.rowcount > 0:
+                    success_count += 1
+            except ValueError:
+                print(f" '{task_id}' is not a valid ID. Skipping.")
+
+    print(f"{success_count} task(s) deleted!")
 
 
-while True:
-    show_menu()
-    choice = int(input("Enter choice: "))
-    if choice == 1:
-        add_task()
-    elif choice == 2:
-        view_tasks()
-    elif choice == 3:
-        mark_done()
-    elif choice == 4:
-        delete_task()
-    elif choice == 5:
-        con.close()
-        print("Bye!")
-        break
+# Main User Interaction
+
+
+def main():
+    init_db()
+
+    while True:
+        show_menu()
+        try:
+            choice = int(input("Enter choice (1-5): "))
+        except ValueError:
+            print(" Invalid input. Please enter a number between 1 and 5.")
+            continue
+
+        if choice == 1:
+            add_task()
+        elif choice == 2:
+            get_pending_tasks()
+        elif choice == 3:
+            mark_done()
+        elif choice == 4:
+            delete_task()
+        elif choice == 5:
+            print("Goodbye!")
+            break
+        else:
+            print(" Invalid choice. Please select from options 1 to 5.")
+
+
+if __name__ == "__main__":
+    main()
